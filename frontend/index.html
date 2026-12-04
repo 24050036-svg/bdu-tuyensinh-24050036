@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Cổng Tuyển Sinh Trực Tuyến - Trường Đại Học Bình Dương (BDU)</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="hero-inner">
+        <div class="brand">
+          <div class="logo-badge">BDU</div>
+          <div>
+            <h1>TRƯỜNG ĐẠI HỌC BÌNH DƯƠNG</h1>
+            <p>Hệ thống Đăng ký, Quản lý Hồ sơ &amp; Tra cứu Tuyển sinh Trực tuyến (AWS 3-Tier Cloud)</p>
+          </div>
+        </div>
+        <div class="student-tag">
+          <span>INF1003 • VPC 10.36.0.0/16</span>
+          <strong>SV: Nguyễn Trương Anh Khoa (24050036)</strong>
+        </div>
+      </div>
+    </header>
+
+    <!-- Thanh trạng thái hạ tầng phục vụ kiểm thử Load Balancing, RDS & S3 -->
+    <section class="infra-bar">
+      <div class="infra-inner">
+        <div class="infra-items">
+          <span class="chip" id="chip-fe">FE Node: <strong>đang kiểm tra...</strong></span>
+          <span class="chip" id="chip-be">BE Node: <strong>đang kiểm tra...</strong></span>
+          <span class="chip" id="chip-db">RDS MySQL: <strong>...</strong></span>
+          <span class="chip" id="chip-s3">Amazon S3: <strong>...</strong></span>
+        </div>
+        <button type="button" id="btn-refresh-health" class="btn-outline small">🔄 Kiểm tra Node / Health</button>
+      </div>
+    </section>
+
+    <main class="container">
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab active" data-tab="tab-register">📝 Đăng ký xét tuyển</button>
+        <button type="button" class="tab" data-tab="tab-manage">🗂️ Quản lý hồ sơ</button>
+        <button type="button" class="tab" data-tab="tab-lookup">🔍 Tra cứu kết quả</button>
+        <button type="button" class="tab" data-tab="tab-stats">📊 Thống kê &amp; Kho S3</button>
+      </nav>
+
+      <div id="global-alert" class="alert" hidden></div>
+
+      <!-- TAB 1: ĐĂNG KÝ XÉT TUYỂN -->
+      <section id="tab-register" class="panel active">
+        <div class="panel-head">
+          <h2>Phiếu đăng ký hồ sơ xét tuyển đại học chính quy</h2>
+          <p>Thông tin thí sinh được lưu trữ trên Amazon RDS MySQL; học bạ/CCCD đính kèm được lưu an toàn trên Amazon S3.</p>
+        </div>
+
+        <form id="register-form" class="grid-form">
+          <div class="field">
+            <label for="reg-name">Họ và tên thí sinh <span class="req">*</span></label>
+            <input id="reg-name" required maxlength="120" placeholder="Ví dụ: Nguyễn Trương Anh Khoa" />
+          </div>
+
+          <div class="field">
+            <label for="reg-cccd">Số CCCD / CMND (9–12 số) <span class="req">*</span></label>
+            <input id="reg-cccd" required pattern="\d{9,12}" maxlength="12" placeholder="Ví dụ: 074206001234" />
+          </div>
+
+          <div class="field">
+            <label for="reg-phone">Số điện thoại liên hệ <span class="req">*</span></label>
+            <input id="reg-phone" required maxlength="15" placeholder="Ví dụ: 0908123456" />
+          </div>
+
+          <div class="field">
+            <label for="reg-email">Địa chỉ Email <span class="req">*</span></label>
+            <input id="reg-email" type="email" required maxlength="120" placeholder="Ví dụ: thisinh@bdu.edu.vn" />
+          </div>
+
+          <div class="field">
+            <label for="reg-major">Ngành đăng ký xét tuyển <span class="req">*</span></label>
+            <select id="reg-major" required>
+              <option value="Công nghệ thông tin">Công nghệ thông tin</option>
+              <option value="Trí tuệ nhân tạo và Khoa học dữ liệu">Trí tuệ nhân tạo và Khoa học dữ liệu</option>
+              <option value="Logistics và Quản lý chuỗi cung ứng">Logistics và Quản lý chuỗi cung ứng</option>
+              <option value="Quản trị kinh doanh">Quản trị kinh doanh</option>
+              <option value="Kế toán - Tài chính">Kế toán - Tài chính</option>
+              <option value="Công nghệ kỹ thuật Ô tô">Công nghệ kỹ thuật Ô tô</option>
+              <option value="Dược học">Dược học</option>
+              <option value="Ngôn ngữ Anh">Ngôn ngữ Anh</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="reg-method">Phương thức xét tuyển <span class="req">*</span></label>
+            <select id="reg-method" required>
+              <option value="Xét học bạ THPT">Xét học bạ THPT</option>
+              <option value="Xét điểm thi Tốt nghiệp THPT">Xét điểm thi Tốt nghiệp THPT</option>
+              <option value="Xét điểm ĐGNL ĐHQG-HCM">Xét điểm ĐGNL ĐHQG-HCM (quy đổi thang 30)</option>
+              <option value="Xét tuyển thẳng">Xét tuyển thẳng theo quy chế Bộ GD&amp;ĐT</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="reg-score">Tổng điểm xét tuyển (thang 30) <span class="req">*</span></label>
+            <input id="reg-score" type="number" step="0.01" min="0" max="30" required placeholder="Ví dụ: 24.50" />
+          </div>
+
+          <div class="field">
+            <label for="reg-doc">Tài liệu minh chứng (PDF / PNG / JPG ≤ 10MB – lưu S3)</label>
+            <div class="file-row">
+              <label class="file-btn">
+                <input id="reg-doc" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden />
+                📎 Chọn tệp hồ sơ
+              </label>
+              <span id="reg-doc-name" class="file-label">Chưa chọn tệp (không bắt buộc khi chưa có S3)</span>
+              <button type="button" id="reg-doc-clear" class="btn-secondary small" hidden>Bỏ chọn</button>
+            </div>
+          </div>
+
+          <div class="field full">
+            <label for="reg-notes">Ghi chú bổ sung (khu vực ưu tiên, chứng chỉ ngoại ngữ...)</label>
+            <textarea id="reg-notes" rows="2" maxlength="500" placeholder="Nhập ghi chú nếu có..."></textarea>
+          </div>
+
+          <div class="form-actions full">
+            <button type="submit" id="btn-submit-reg" class="btn-primary">🚀 Nộp hồ sơ xét tuyển</button>
+          </div>
+        </form>
+      </section>
+
+      <!-- TAB 2: QUẢN LÝ & DUYỆT HỒ SƠ -->
+      <section id="tab-manage" class="panel">
+        <div class="panel-head row-between">
+          <div>
+            <h2>Quản lý &amp; Xét duyệt hồ sơ thí sinh</h2>
+            <p>Cập nhật thông tin thí sinh, xét duyệt trạng thái trúng tuyển và tải bổ sung tài liệu S3.</p>
+          </div>
+          <button type="button" id="btn-reload-list" class="btn-secondary small">↻ Tải lại danh sách</button>
+        </div>
+
+        <div class="filters">
+          <input id="filter-q" placeholder="Tìm theo Mã hồ sơ, Họ tên, CCCD, SĐT..." />
+          <select id="filter-major">
+            <option value="">-- Tất cả ngành học --</option>
+            <option value="Công nghệ thông tin">Công nghệ thông tin</option>
+            <option value="Trí tuệ nhân tạo và Khoa học dữ liệu">Trí tuệ nhân tạo và Khoa học dữ liệu</option>
+            <option value="Logistics và Quản lý chuỗi cung ứng">Logistics và Quản lý chuỗi cung ứng</option>
+            <option value="Quản trị kinh doanh">Quản trị kinh doanh</option>
+            <option value="Kế toán - Tài chính">Kế toán - Tài chính</option>
+            <option value="Công nghệ kỹ thuật Ô tô">Công nghệ kỹ thuật Ô tô</option>
+            <option value="Dược học">Dược học</option>
+            <option value="Ngôn ngữ Anh">Ngôn ngữ Anh</option>
+          </select>
+          <select id="filter-status">
+            <option value="">-- Tất cả trạng thái --</option>
+            <option value="pending">Chờ xét duyệt</option>
+            <option value="verified">Hồ sơ hợp lệ</option>
+            <option value="supplement">Cần bổ sung</option>
+            <option value="admitted">Trúng tuyển</option>
+            <option value="rejected">Không đạt</option>
+          </select>
+        </div>
+
+        <p id="manage-loading" class="muted">Đang tải dữ liệu hồ sơ...</p>
+        <p id="manage-empty" class="muted" hidden>Không có hồ sơ nào khớp điều kiện lọc.</p>
+        <div id="app-list" class="card-list"></div>
+      </section>
+
+      <!-- TAB 3: TRA CỨU KẾT QUẢ -->
+      <section id="tab-lookup" class="panel">
+        <div class="panel-head">
+          <h2>Tra cứu kết quả xét tuyển dành cho thí sinh</h2>
+          <p>Nhập chính xác <strong>Số CCCD</strong> hoặc <strong>Mã hồ sơ</strong> (thử nhanh: <code class="quick-code" data-q="BDU2026-0001">BDU2026-0001</code> hoặc <code class="quick-code" data-q="074208001234">074208001234</code>).</p>
+        </div>
+
+        <form id="lookup-form" class="lookup-bar">
+          <input id="lookup-input" required minlength="3" placeholder="Nhập Số CCCD (vd: 074208001234) hoặc Mã hồ sơ (vd: BDU2026-0001)..." />
+          <button type="submit" class="btn-primary">🔍 Tra cứu ngay</button>
+        </form>
+
+        <div id="lookup-results" class="card-list"></div>
+      </section>
+
+      <!-- TAB 4: THỐNG KÊ & KHO TÀI LIỆU S3 -->
+      <section id="tab-stats" class="panel">
+        <div class="panel-head row-between">
+          <div>
+            <h2>Báo cáo thống kê tuyển sinh &amp; Lưu trữ Amazon S3</h2>
+            <p>Số liệu tổng hợp thời gian thực từ RDS MySQL và danh sách đối tượng lưu trên S3 Bucket.</p>
+          </div>
+          <button type="button" id="btn-reload-stats" class="btn-secondary small">↻ Cập nhật số liệu</button>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="kpi-label">Tổng số hồ sơ</span>
+            <strong class="kpi-val" id="kpi-total">0</strong>
+          </div>
+          <div class="kpi-card success">
+            <span class="kpi-label">Đã trúng tuyển</span>
+            <strong class="kpi-val" id="kpi-admitted">0</strong>
+          </div>
+          <div class="kpi-card info">
+            <span class="kpi-label">Hồ sơ có tệp S3</span>
+            <strong class="kpi-val" id="kpi-s3">0</strong>
+          </div>
+          <div class="kpi-card warn">
+            <span class="kpi-label">Điểm TB / Cao nhất</span>
+            <strong class="kpi-val" id="kpi-score">0.00</strong>
+          </div>
+        </div>
+
+        <div class="stats-columns">
+          <div class="stats-box">
+            <h3>Phân bố hồ sơ theo Ngành đăng ký</h3>
+            <div id="chart-major" class="bar-list"></div>
+          </div>
+          <div class="stats-box">
+            <h3>Thống kê theo Trạng thái &amp; Phương thức</h3>
+            <div id="chart-status" class="bar-list"></div>
+          </div>
+        </div>
+
+        <div class="s3-section">
+          <div class="row-between">
+            <h3 id="s3-gallery-title">Kho tài liệu minh chứng trên Amazon S3</h3>
+          </div>
+          <p id="s3-gallery-empty" class="muted">Chưa có tệp nào trên S3 (hoặc chưa cấu hình biến S3_BUCKET).</p>
+          <div id="s3-gallery" class="s3-grid"></div>
+        </div>
+      </section>
+    </main>
+
+    <!-- MODAL CHỈNH SỬA HỒ SƠ -->
+    <div id="edit-modal" class="modal-backdrop" hidden>
+      <div class="modal">
+        <div class="row-between modal-head">
+          <h3 id="edit-modal-title">Cập nhật hồ sơ</h3>
+          <button type="button" id="btn-close-modal" class="btn-secondary small">✕ Đóng</button>
+        </div>
+        <form id="edit-form" class="grid-form">
+          <input type="hidden" id="edit-id" />
+          <div class="field">
+            <label for="edit-name">Họ và tên</label>
+            <input id="edit-name" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="edit-cccd">Số CCCD</label>
+            <input id="edit-cccd" required maxlength="12" />
+          </div>
+          <div class="field">
+            <label for="edit-phone">Số điện thoại</label>
+            <input id="edit-phone" required maxlength="15" />
+          </div>
+          <div class="field">
+            <label for="edit-email">Email</label>
+            <input id="edit-email" type="email" required maxlength="120" />
+          </div>
+          <div class="field">
+            <label for="edit-major">Ngành đăng ký</label>
+            <select id="edit-major" required>
+              <option value="Công nghệ thông tin">Công nghệ thông tin</option>
+              <option value="Trí tuệ nhân tạo và Khoa học dữ liệu">Trí tuệ nhân tạo và Khoa học dữ liệu</option>
+              <option value="Logistics và Quản lý chuỗi cung ứng">Logistics và Quản lý chuỗi cung ứng</option>
+              <option value="Quản trị kinh doanh">Quản trị kinh doanh</option>
+              <option value="Kế toán - Tài chính">Kế toán - Tài chính</option>
+              <option value="Công nghệ kỹ thuật Ô tô">Công nghệ kỹ thuật Ô tô</option>
+              <option value="Dược học">Dược học</option>
+              <option value="Ngôn ngữ Anh">Ngôn ngữ Anh</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edit-method">Phương thức</label>
+            <select id="edit-method" required>
+              <option value="Xét học bạ THPT">Xét học bạ THPT</option>
+              <option value="Xét điểm thi Tốt nghiệp THPT">Xét điểm thi Tốt nghiệp THPT</option>
+              <option value="Xét điểm ĐGNL ĐHQG-HCM">Xét điểm ĐGNL ĐHQG-HCM</option>
+              <option value="Xét tuyển thẳng">Xét tuyển thẳng</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="edit-score">Điểm xét tuyển</label>
+            <input id="edit-score" type="number" step="0.01" min="0" max="30" required />
+          </div>
+          <div class="field">
+            <label for="edit-status">Trạng thái xét duyệt</label>
+            <select id="edit-status" required>
+              <option value="pending">Chờ xét duyệt</option>
+              <option value="verified">Hồ sơ hợp lệ</option>
+              <option value="supplement">Cần bổ sung</option>
+              <option value="admitted">Trúng tuyển</option>
+              <option value="rejected">Không đạt</option>
+            </select>
+          </div>
+          <div class="field full">
+            <label for="edit-notes">Ghi chú</label>
+            <textarea id="edit-notes" rows="2" maxlength="500"></textarea>
+          </div>
+          <div class="form-actions full">
+            <button type="button" id="btn-cancel-edit" class="btn-secondary">Hủy</button>
+            <button type="submit" class="btn-primary">💾 Lưu cập nhật</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Input ẩn dùng để tải bổ sung / thay thế file S3 cho hồ sơ bất kỳ -->
+    <input id="replace-doc-input" type="file" accept="application/pdf,image/png,image/jpeg,image/webp,image/gif" hidden />
+
+    <footer class="footer">
+      Trường Đại học Bình Dương (BDU) • Tiểu luận Điện toán đám mây (INF1003) – Triển khai kiến trúc 3-Tier trên Amazon EC2 &amp; Amazon ECS
+    </footer>
+
+    <script>
+      if (location.port === "5500") window.API_URL = "http://127.0.0.1:8000/api";
+    </script>
+    <script src="app.js"></script>
+  </body>
+</html>

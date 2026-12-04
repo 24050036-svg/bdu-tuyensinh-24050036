@@ -1,0 +1,54 @@
+# Chạy thử trọn bộ 3-Tier ngay trên máy tính cá nhân:
+#   docker compose up -d --build
+# Mở trình duyệt: http://localhost:8080
+services:
+  db:
+    image: mysql:8.0
+    container_name: bdu_mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: bdu_admissions
+      MYSQL_USER: bdu_user
+      MYSQL_PASSWORD: bdu_password
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-prootpassword"]
+      interval: 5s
+      timeout: 5s
+      retries: 15
+
+  backend:
+    build: ./backend
+    container_name: bdu_backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_PORT: "3306"
+      DB_NAME: bdu_admissions
+      DB_USER: bdu_user
+      DB_PASSWORD: bdu_password
+      S3_BUCKET: "${S3_BUCKET:-}"
+      S3_PREFIX: "${S3_PREFIX:-ho-so/}"
+      AWS_REGION: "${AWS_REGION:-ap-southeast-1}"
+    ports:
+      - "8000:8000"
+
+  frontend:
+    build: ./frontend
+    container_name: bdu_frontend
+    restart: unless-stopped
+    depends_on:
+      - backend
+    environment:
+      BACKEND_URL: http://backend:8000
+    ports:
+      - "8080:80"
+
+volumes:
+  mysql_data:
