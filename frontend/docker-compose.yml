@@ -1,0 +1,16 @@
+# Chạy riêng tầng Frontend trên máy chủ EC2 Frontend:
+#   1. cp .env.example .env && nano .env   (điền BACKEND_URL=http://<DNS-Internal-ALB>:8000)
+#   2. docker compose up -d --build
+#   3. docker logs bdu_frontend
+services:
+  frontend:
+    build: .
+    container_name: bdu_frontend
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "80:80"
+
+networks:
+  default:
+    name: bdu_net

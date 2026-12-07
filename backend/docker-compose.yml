@@ -1,0 +1,16 @@
+# Chạy riêng tầng Backend trên máy chủ EC2 Backend:
+#   1. cp .env.example .env && nano .env   (điền DB_HOST của RDS và S3_BUCKET)
+#   2. docker compose up -d --build
+#   3. docker logs -f bdu_backend
+services:
+  backend:
+    build: .
+    container_name: bdu_backend
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "8000:8000"
+
+networks:
+  default:
+    name: bdu_net
