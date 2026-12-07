@@ -521,3 +521,39 @@ $("btn-reload-stats").addEventListener("click", loadStatsAndS3);
 
 // Khởi động ban đầu
 refreshInfraHealth();
+
+// Hỗ trợ mở nhanh tab hoặc trình diễn tự động các chức năng qua tham số URL (?tab=... hoặc ?demo=1)
+(function initUrlFlow() {
+  const params = new URLSearchParams(location.search);
+  const tabParam = params.get("tab");
+  const activateTab = (tabId) => {
+    const btn = document.querySelector(`.tab[data-tab="${tabId}"]`);
+    if (btn) btn.click();
+  };
+  if (tabParam) {
+    activateTab(`tab-${tabParam}`);
+    if (tabParam === "lookup" && params.get("q")) {
+      $("lookup-input").value = params.get("q");
+      runLookup(params.get("q"));
+    }
+  }
+  if (params.get("demo") === "1") {
+    // Xóa ?demo=1 trên thanh địa chỉ để URL hiển thị sạch đẹp như người dùng thao tác trực tiếp
+    try {
+      history.replaceState(null, "", location.pathname);
+    } catch {}
+    setTimeout(() => $("btn-refresh-health").click(), 2200);
+    setTimeout(() => $("btn-refresh-health").click(), 4200);
+    setTimeout(() => activateTab("tab-manage"), 6500);
+    setTimeout(() => {
+      activateTab("tab-lookup");
+      $("lookup-input").value = "074206003636";
+      runLookup("074206003636");
+    }, 11500);
+    setTimeout(() => {
+      activateTab("tab-stats");
+      setTimeout(() => window.scrollTo({ top: 360, behavior: "smooth" }), 1800);
+    }, 16500);
+  }
+})();
+
